@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>Navis · 掌上赛博 RPG 工作台</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./assets/icon-192.png">
+<link rel="apple-touch-icon" href="./assets/icon-192.png">
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#0f172a; --panel:#162238; --inset:#0b1426; --line:#344661;
+  --ink:#edf6ff; --muted:#adbed3; --cyan:#38bdf8; --mint:#5eead4;
+  --gold:#fbbf24; --error:#fda4af;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  font:15px/1.45 system-ui,"Microsoft YaHei",sans-serif;
+  color:var(--ink); background:#080e1b;
+}
+*,*::before,*::after {box-sizing:border-box}
+[hidden] {display:none!important}
+body {margin:0}
+button,input,select,textarea {font:inherit;color:inherit}
+button {cursor:pointer;touch-action:manipulation}
+:focus-visible {outline:2px solid var(--cyan);outline-offset:2px}
+button:disabled {opacity:.45;cursor:default}
+p,h1,h2,h3 {margin:0}
+h1 {font-size:1rem} h2 {font-size:1rem} h3 {font-size:.94rem}
+.app {
+  width:min(100%,480px);height:100vh;height:100dvh;margin:auto;display:flex;flex-direction:column;
+  background:var(--bg);box-shadow:0 0 0 1px #263a52,0 20px 70px #0009;
+}
+.hud {
+  flex:none;padding:calc(7px + env(safe-area-inset-top)) 12px 7px;
+  border-bottom:1px solid var(--line);background:#101c30;
+}
+.hud-line,.hp-row,.line {display:flex;gap:8px;align-items:center}
+.hud-line {justify-content:space-between}
+.hp-row {font:600 .8rem var(--mono);gap:7px}
+.hp-row input {min-width:0;flex:1;accent-color:var(--cyan);height:44px;margin:0;cursor:pointer}
+.hp-row output {min-width:3ch;text-align:right;color:var(--cyan)}
+.done-today {margin-left:auto;color:var(--muted);white-space:nowrap}
+button,.btn {
+  min-height:44px;border:1px solid var(--line);border-radius:8px;
+  background:#1a2940;padding:0 10px;font-size:.87rem;font-weight:650;
+}
+.primary {background:var(--cyan);color:#07172b;border-color:var(--cyan)}
+.quiet {background:transparent}
+.step,.icon {width:44px;flex:none;padding:0}
+.warn {padding:7px 12px;font-size:.78rem;color:var(--gold);background:#322713}
+main {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px 10px 14px}
+.tabs {
+  flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:5px 7px calc(5px + env(safe-area-inset-bottom));
+  border-top:1px solid var(--line);background:#101c30;
+}
+.tabs button {min-height:48px;padding:0 2px;background:transparent;border-color:transparent;color:var(--muted);font-size:.76rem}
+.tabs button[aria-pressed=true] {color:var(--cyan);background:#173247;border-color:#377395}
+.panel {background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px}
+.stack {display:grid;gap:8px}
+.quick {display:grid;gap:6px;margin:7px 0 8px;padding:7px 8px}
+.quick-options {display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) auto auto;gap:5px;align-items:center}
+input:not([type=checkbox]):not([type=range]),select,textarea {
+  width:100%;min-width:0;min-height:44px;background:var(--inset);
+  border:1px solid var(--line);border-radius:7px;padding:6px 8px;font-size:16px;
+}
+.quick select {font-size:14px;padding-inline:4px}
+.quick [name=time] {font-family:var(--mono);font-size:14px}
+input[type=checkbox] {width:20px;height:20px;margin:0;accent-color:var(--mint)}
+.checkline {display:flex;align-items:center;gap:5px;min-height:44px;font-size:.78rem;white-space:nowrap;cursor:pointer}
+.hint,.empty {color:var(--muted);font-size:.79rem}
+#battle-title ~ .hint {margin-top:6px}
+.lanes {display:grid;gap:6px}
+.lane {padding:4px 6px 5px;border:1px solid var(--line);border-radius:9px;background:#111d32}
+.lane.over {border-color:var(--cyan);background:#122b40;box-shadow:0 0 0 2px #38bdf847}
+.lane h3 {display:flex;justify-content:space-between;padding:0 2px 4px;font-size:.8rem}
+.lane-count,.task time,.percent {font-family:var(--mono);font-variant-numeric:tabular-nums}
+.lane-count {color:var(--muted)}
+.list {display:grid;gap:4px;min-height:26px;position:relative}
+.empty {padding:3px 4px;margin:0}
+.task {
+  display:grid;grid-template-columns:44px minmax(0,1fr) 44px 44px;align-items:center;
+  border:1px solid #267f88;border-radius:7px;background:#132638;min-width:0;
+}
+.task.locked {border-color:#987235;background:#292316;box-shadow:inset 0 0 10px #fbbf2417}
+.task button {min-height:44px;padding:0;background:none;border:0}
+.task .grip {touch-action:none;user-select:none;cursor:grab;color:var(--mint);font:700 1.15rem var(--mono)}
+.task.locked .grip,.task.locked .lock {color:var(--gold)}
+.task .text {text-align:left;min-width:0;overflow-wrap:anywhere;padding:4px 2px}
+.task time {display:block;color:var(--muted);font-size:.73rem}
+.task.done .text {text-decoration:line-through;color:var(--muted)}
+.task [aria-pressed=true].check {color:var(--mint)}
+.task.origin {opacity:.27}
+.task.before {box-shadow:0 -3px var(--cyan)}
+.list.end::after {content:"";position:absolute;inset:auto 0 0;height:3px;background:var(--cyan);pointer-events:none}
+.ghost {position:fixed;z-index:10;top:0;left:0;pointer-events:none;opacity:.78;box-shadow:0 12px 28px #000a;will-change:transform}
+.shake {animation:shake .24s ease}
+@keyframes shake {25%,75%{transform:translateX(-4px)} 50%{transform:translateX(4px)}}
+@media(prefers-reduced-motion:reduce){.shake{animation:none}}
+.skill-row {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px}
+.skill-row .line {gap:4px}
+.percent {min-width:4ch;text-align:right;color:var(--cyan);font-size:.81rem}
+.skill-row progress {display:block;width:100%;height:7px;margin-top:4px;accent-color:var(--cyan)}
+.achievement {display:flex;align-items:center;gap:10px;min-height:44px;overflow-wrap:anywhere}
+.achievement input {flex:none}
+.prompt p {margin:6px 0 8px;font-size:.87rem;white-space:pre-wrap}
+#toast {
+  position:fixed;z-index:20;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translateX(-50%);
+  width:max-content;max-width:min(94%,450px);padding:9px 12px;border-radius:9px;
+  background:#16334c;border:1px solid #4c98b8;box-shadow:0 6px 22px #000a;pointer-events:none;
+}
+dialog {
+  background:var(--panel);color:var(--ink);border:1px solid #4c6988;border-radius:12px;padding:12px;
+  width:min(calc(100% - 24px),448px);max-height:calc(100dvh - 24px);overflow:auto;
+}
+dialog::backdrop {background:#020817bf}
+.dialog-head {display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.field {display:grid;gap:4px;font-size:.8rem}
+textarea {resize:vertical}
+.actions {display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}
+.danger,.error {color:var(--error)}
+.error {font-size:.82rem}
+@media(max-width:375px){.quick-options {gap:3px}.quick-options button {padding:0 7px}}
+.date-line {display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.date-line h2 {margin-right:auto}
+.date-line input {width:auto!important;max-width:148px}
+.wallet-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;color:var(--muted);font-size:.8rem}
+.wallet-stats strong {display:block;color:var(--ink);font:600 .94rem var(--mono);overflow-wrap:anywhere;margin-top:5px}
+.wallet-entry {text-align:left;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px}
+.wallet-entry small {display:block;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.wallet-expense,.wallet-income {white-space:nowrap;font-family:var(--mono)}
+.wallet-expense {color:var(--gold)}
+.wallet-income {color:var(--mint)}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="hud">
+    <div class="hud-line"><h1 id="rank"></h1><span class="line"><button type="button" class="quiet" id="data">⚙️ 数据</button></span></div>
+    <div class="hp-row">
+      <span>HP</span><button type="button" class="step" data-hp="-5" aria-label="精力减少 5">−</button>
+      <input type="range" id="hp" min="0" max="100" step="1" aria-label="当前精力 HP">
+      <button type="button" class="step" data-hp="5" aria-label="精力增加 5">+</button>
+      <output id="hp-value" for="hp"></output><span class="done-today" id="today"></span>
+    </div>
+  </header>
+  <p class="warn" id="storage-note" role="status" hidden></p>
+  <main id="main" aria-label="掌上工作台"></main>
+  <nav class="tabs" aria-label="工作台模块">
+    <button type="button" data-tab="battle" aria-pressed="true">⚔️ 今日作战</button>
+    <button type="button" data-tab="wallet" aria-pressed="false">💰 账本</button>
+    <button type="button" data-tab="skills" aria-pressed="false">🌳 技能树</button>
+    <button type="button" data-tab="prompts" aria-pressed="false">🤖 提示词库</button>
+  </nav>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <header class="dialog-head"><h2 id="dialog-title"></h2><button type="button" class="icon" id="close" aria-label="关闭">×</button></header>
+  <div id="dialog-body"></div>
+</dialog>
+<script src="./pocket-extras.js"></script>
+<script>
+'use strict';
+const $ = (selector, root=document) => root.querySelector(selector);
+const $$ = (selector, root=document) => [...root.querySelectorAll(selector)];
+const STORE = 'navis.pocket.pages.v2:' + new URL('./',location.href).pathname;
+const LANES = { am:'🌅 上午槽', pm:'☀️ 下午槽', night:'🌙 晚上槽', pool:'📦 待分配任务池' };
+const SUBJECTS = { calculus:'高等数学', algebra:'线性代数', coding:'C 语言 / Python', english:'英语四级' };
+const PROMPTS = [
+  ['代码报错定位','我在学 [语言]。请先读报错和最小示例，指出最值得检查的一行和一个验证步骤。先给提示，等我试过再讲修法。\n报错：[粘贴]\n代码与复现输入：[粘贴]\n预期与实际结果：[填写]'],
+  ['高数概念大白话','请给大一新生讲懂 [概念]。先用生活类比，再把类比映射到数学定义。用一个简单例子说明适用条件，最后出一道理解题，等我作答再点评。'],
+  ['25分钟防拖延启动','我想推进 [任务]，现在卡在 [原因]。请给一个 25 分钟方案：2 分钟准备，18 分钟只做一个动作，5 分钟验收与记录。完成标准要能直接打勾。']
+];
+const main=$('#main'), modal=$('#dialog'), modalBody=$('#dialog-body');
+let storageError='', view='battle', drag=null, ignoreClickUntil=0, toastTimer;
+let dayOnHud='', focusDay=stamp(), followToday=true, walletMonth=stamp().slice(0,7);
+
+function stamp(){
+  const date=new Date();
+  return [date.getFullYear(),date.getMonth()+1,date.getDate()].map((n,i)=>String(n).padStart(i?2:4,'0')).join('-');
+}
+function task(id,title,time='',locked=false,date=focusDay){return {id,title,time,locked,date,doneOn:''};}
+function defaults(){
+  return {version:2,hp:75,entries:[],lanes:{
+    am:[task('demo-math','高数主线副本','08:00–09:40',true)],
+    pm:[task('demo-pointer','C 语言指针练习')],
+    night:[task('demo-club','社团例会','19:00',true)],
+    pool:[task('demo-words','背 30 个四级单词')]
+  },mastery:{calculus:0,algebra:0,coding:0,english:0},
+  skills:['配好 VS Code 环境','学会 Git 提交代码','洛谷刷满 50 题'].map((title,i)=>({id:'starter-'+i,title,done:false}))};
+}
+function esc(text){
+  return String(text).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[ch]);
+}
+function uid(){
+  return typeof crypto.randomUUID==='function' ? crypto.randomUUID() :
+    Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+}
+function parseTime(value){
+  const raw=value.trim().replace(/：/g,':');
+  if(!raw)return '';
+  const parts=raw.split(/\s*[-–—－]\s*/);
+  if(parts.length>2 || parts.some(part=>!/^([01]?\d|2[0-3]):[0-5]\d$/.test(part))){
+    throw Error('时间请填写 08:00 或 08:00–09:40。');
+  }
+  const times=parts.map(part=>part.padStart(5,'0'));
+  if(times[1]&&times[1]<=times[0])throw Error('结束时间要晚于开始时间。');
+  return times.join('–');
+}
+function autoLane(time){
+  if(!time)return 'pool';
+  const hour=Number(time.slice(0,2));
+  return hour<12?'am':hour<18?'pm':'night';
+}
+const inRange=n=>Number.isInteger(n)&&n>=0&&n<=100;
+const clamp=n=>Math.min(100,Math.max(0,n));
+function decode(text){
+  if(text.length>1024*1024)throw Error('备份文本超过 1 MB。');
+  const x=JSON.parse(text);
+  if(!x||![1,2].includes(x.version)||!inRange(x.hp)||!x.lanes||!x.mastery||!Array.isArray(x.skills))throw Error('备份格式无效。');
+  const ids=new Set();
+  function row(r){
+    if(!r||typeof r.id!=='string'||!/^[\w-]{1,80}$/.test(r.id)||ids.has(r.id)||
+       typeof r.title!=='string'||!r.title.trim()||r.title.length>100)throw Error('备份里存在空名称、异常编号或重复记录。');
+    ids.add(r.id);
+    return {id:r.id,title:r.title.trim()};
+  }
+  const out={version:2,hp:x.hp,lanes:{},mastery:{},skills:[],entries:x.version===2?decodeEntries(x.entries):[]};
+  for(const lane of Object.keys(LANES)){
+    const list=x.lanes[lane];
+    if(!Array.isArray(list))throw Error('备份缺少时间槽。');
+    out.lanes[lane]=list.map(t=>{
+      const base=row(t);
+      if(typeof t.time!=='string'||typeof t.locked!=='boolean'||typeof t.doneOn!=='string'||
+        (t.doneOn&&!/^\d{4}-\d{2}-\d{2}$/.test(t.doneOn)))throw Error('任务字段有误。');
+      const date=x.version===1?stamp():t.date;
+      if(!validDate(date))throw Error('任务日期格式有误。');
+      return {...base,time:parseTime(t.time),locked:t.locked,doneOn:t.doneOn,date};
+    });
+  }
+  for(const name of Object.keys(SUBJECTS)){
+    if(!inRange(x.mastery[name]))throw Error('掌握度必须为 0 到 100 的整数。');
+    out.mastery[name]=x.mastery[name];
+  }
+  out.skills=x.skills.map(s=>{
+    const base=row(s);
+    if(typeof s.done!=='boolean')throw Error('技能完成状态有误。');
+    return {...base,done:s.done};
+  });
+  return out;
+}
+function load(){
+  try {
+    const text=localStorage.getItem(STORE);
+    if(!text)return defaults();
+    return decode(text);
+  } catch {
+    storageError='⚠️ 本机存档无法读取，已载入默认模板。可在「数据」导入备份。';
+    return defaults();
+  }
+}
+let state=load();
+const allTasks=()=>Object.values(state.lanes).flat();
+const todaysLane=id=>state.lanes[id].filter(t=>t.date===focusDay);
+function store(){
+  try {
+    localStorage.setItem(STORE,JSON.stringify(state));
+    storageError='';
+  } catch {
+    storageError='⚠️ 本机存储不可写。请先在「数据」导出备份，再关闭页面。';
+  }
+  const warning=$('#storage-note');
+  warning.hidden=!storageError;
+  warning.textContent=storageError;
+}
+function toast(text){
+  const box=$('#toast');
+  clearTimeout(toastTimer);
+  box.hidden=false;
+  box.textContent=text;
+  toastTimer=setTimeout(()=>{box.hidden=true;},2200);
+}
+function hud(){
+  dayOnHud=stamp();
+  const completed=allTasks().filter(t=>t.doneOn);
+  const level=1+Math.floor(completed.length/5);
+  $('#rank').textContent='🎮 Lv.'+level+' '+(level===1?'初级代码术士':'代码术士');
+  $('#hp').value=state.hp;
+  $('#hp-value').textContent=state.hp;
+  $('#today').textContent='今日 '+completed.filter(t=>t.doneOn===dayOnHud).length+' 项';
+}
+function changed(redraw=true){
+  store();
+  hud();
+  if(redraw)render();
+}
+function laneOptions(active,automatic=false){
+  const auto=automatic?'<option value="">自动分槽</option>':'';
+  return auto+Object.entries(LANES).map(([id,label])=>
+    '<option value="'+id+'"'+(active===id?' selected':'')+'>'+label+'</option>').join('');
+}
+function card(t){
+  return `<article class="task ${t.locked?'locked':''} ${t.doneOn?'done':''}" data-id="${esc(t.id)}">
+    <button type="button" class="grip icon" data-op="position" aria-label="移动 ${esc(t.title)}">${t.locked?'🔒':'⠿'}</button>
+    <button type="button" class="text" data-op="edit">${esc(t.title)}${t.time?'<time>'+esc(t.time)+'</time>':''}</button>
+    <button type="button" class="check icon" data-op="done" aria-pressed="${!!t.doneOn}" aria-label="${t.doneOn?'撤销完成':'标记完成'} ${esc(t.title)}">${t.doneOn?'✓':'○'}</button>
+    <button type="button" class="lock icon" data-op="lock" aria-pressed="${t.locked}" aria-label="${t.locked?'解锁':'锁定'} ${esc(t.title)}">${t.locked?'🔒':'🔓'}</button>
+  </article>`;
+}
+function battle(){
+  return `<section aria-labelledby="battle-title"><div class="date-line"><h2 id="battle-title">⚔️ 今日作战</h2><input id="battle-date" type="date" aria-label="作战日期" value="${focusDay}"><button type="button" class="quiet" data-now>今天</button></div>
+    <form id="quick" class="panel quick">
+      <input name="title" maxlength="100" required placeholder="输入新任务" aria-label="新任务名称">
+      <div class="quick-options">
+        <input name="time" maxlength="17" placeholder="08:00–09:40" aria-label="任务时间（选填）">
+        <select name="lane" aria-label="放入时间槽">${laneOptions('',true)}</select>
+        <label class="checkline"><input name="locked" type="checkbox">锁定</label>
+        <button class="primary">添加</button>
+      </div>
+      <p class="error" data-error role="alert" hidden></p>
+    </form>
+    <div class="lanes" id="lanes">${Object.entries(LANES).map(([id,label])=>`
+      <section class="lane" data-lane="${id}">
+        <h3>${label}<span class="lane-count">${todaysLane(id).length}</span></h3>
+        <div class="list">${todaysLane(id).map(card).join('')||'<p class="empty">拖入任务</p>'}</div>
+      </section>`).join('')}</div>
+    <p class="hint">按住卡片左侧 ⠿ 拖动，点任务名可编辑。</p></section>`;
+}
+function skillView(){
+  const subjects=Object.entries(SUBJECTS).map(([id,name])=>{
+    const n=state.mastery[id];
+    return `<div class="panel skill-row"><div><h3>${name}</h3><progress max="100" value="${n}" aria-label="${name}掌握度"></progress></div>
+      <div class="line"><output class="percent">${n}%</output>
+      <button type="button" class="step" data-subject="${id}" data-delta="-5" aria-label="降低${name}掌握度">−</button>
+      <button type="button" class="step" data-subject="${id}" data-delta="5" aria-label="提高${name}掌握度">+</button></div></div>`;
+  }).join('');
+  return `<section class="stack"><h2>🌳 副本与技能树</h2>${subjects}
+    <div class="panel"><h3>🏆 隐藏技能打卡</h3>${state.skills.map(s=>`
+      <label class="achievement"><input type="checkbox" data-skill="${esc(s.id)}" ${s.done?'checked':''}>${esc(s.title)}</label>`).join('')}
+      <form id="add-skill" class="line"><input name="title" maxlength="100" required placeholder="自定义技能" aria-label="技能名称"><button class="primary">新增</button></form>
+    </div></section>`;
+}
+function promptView(){
+  return `<section class="stack"><h2>🤖 Navis 提示词库</h2>${PROMPTS.map(([title,text],i)=>`
+    <article class="panel prompt"><h3>💬 ${title}</h3><p>${esc(text)}</p>
+    <button type="button" class="primary" data-copy="${i}">📋 一键复制</button></article>`).join('')}</section>`;
+}
+function render(){
+  main.innerHTML=view==='battle'?battle():view==='wallet'?walletView():view==='skills'?skillView():promptView();
+}
+function locate(id){
+  for(const [lane,list] of Object.entries(state.lanes)){
+    const index=list.findIndex(t=>t.id===id);
+    if(index>=0)return {lane,list,index,t:list[index]};
+  }
+  return null;
+}
+function move(id,lane,before){
+  const found=locate(id);
+  if(!found||found.t.locked||!Object.hasOwn(LANES,lane))return false;
+  found.list.splice(found.index,1);
+  const list=state.lanes[lane], i=list.findIndex(t=>t.id===before);
+  list.splice(i<0?list.length:i,0,found.t);
+  changed();
+  return true;
+}
+function showError(form,msg){
+  const error=$('[data-error]',form);
+  error.hidden=false;
+  error.textContent=msg;
+}
+function openModal(title,html){
+  if(modal.open)modal.close();
+  $('#dialog-title').textContent=title;
+  modalBody.innerHTML=html;
+  modal.showModal();
+}
+function edit(id,position=false){
+  const record=locate(id);
+  if(!record)return;
+  const {t,lane}=record;
+  openModal('✍️ 编辑任务',`<form id="edit-task" class="stack" data-id="${esc(id)}">
+    <label class="field">任务名称<input name="title" required maxlength="100" value="${esc(t.title)}"></label>
+    <label class="field">时间（选填）<input name="time" maxlength="17" value="${esc(t.time)}"></label>
+    <label class="field">时间槽<select name="lane" ${t.locked?'disabled':''}>${laneOptions(lane)}</select></label>
+    <label class="field">顺序<select name="order" ${t.locked?'disabled':''}><option value="">保持顺序</option><option value="first">移到槽首</option><option value="last">移到槽尾</option></select></label>
+    ${t.locked?'<p class="hint">此任务已锁定。可用卡片右侧按钮解锁后再移动。</p>':''}
+    <p class="error" data-error role="alert" hidden></p>
+    <div class="actions"><button type="button" class="danger" data-delete="${esc(id)}">删除任务</button><button class="primary">保存</button></div>
+  </form>`);
+  $(position?'[name=lane]':'[name=title]',modal).focus();
+}
+function backupText(){return JSON.stringify(state,null,2);}
+function openData(){
+  openModal('⚙️ 数据备份',`<div class="stack">
+    <label class="field">JSON 备份<textarea id="backup" rows="8" placeholder="导出后可复制备份，或在这里粘贴要导入的 JSON"></textarea></label>
+    <div class="actions">
+      <button type="button" data-data="file">选 JSON 文件</button><button type="button" data-data="desktop">导入电脑版</button><button type="button" data-data="export">导出 JSON</button><button type="button" data-data="copy">复制 JSON</button>
+      <button type="button" class="primary" data-data="import">导入 JSON</button><button type="button" class="danger" data-data="reset">重置模板</button>
+    </div><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="hint">数据保存在当前设备。换设备时，用 JSON 导出并导入。</p><p id="data-msg" class="hint" role="status"></p>
+  </div>`);
+}
+async function copyText(text){
+  if(navigator.clipboard?.writeText){
+    try{await navigator.clipboard.writeText(text);return true;}catch{}
+  }
+  const previous=document.activeElement;
+  const temp=document.createElement('textarea');
+  temp.value=text;
+  temp.readOnly=true;
+  Object.assign(temp.style,{position:'fixed',left:'0',top:'0',opacity:'0'});
+  (modal.open?modal:document.body).append(temp);
+  temp.focus({preventScroll:true});
+  temp.select();
+  temp.setSelectionRange(0,temp.value.length);
+  let ok=false;
+  try{ok=document.execCommand('copy');}catch{}
+  temp.remove();
+  previous?.focus({preventScroll:true});
+  return ok;
+}
+function lockedFeedback(cardEl){
+  cardEl.classList.remove('shake');
+  void cardEl.offsetWidth;
+  cardEl.classList.add('shake');
+  toast('🔒 核心主线已锁定，不可移动');
+}
+function targetAt(x,y){
+  const hit=document.elementFromPoint(x,y)?.closest('.lane');
+  if(!hit||!main.contains(hit))return null;
+  const list=$('.list',hit);
+  const item=$$('.task',list).filter(el=>el!==drag.card).find(el=>{
+    const r=el.getBoundingClientRect();
+    return y<r.top+r.height/2;
+  });
+  return {lane:hit.dataset.lane,zone:hit,list,item,before:item?.dataset.id||null};
+}
+function clearTarget(){
+  for(const el of $$('.lane.over,.task.before,.list.end',main))el.classList.remove('over','before','end');
+}
+function frame(){
+  if(!drag?.ghost)return;
+  const {x,y,dx,dy,ghost}=drag;
+  const r=main.getBoundingClientRect(), edge=52;
+  if(x>=r.left&&x<=r.right){
+    if(y<r.top+edge)main.scrollTop-=Math.min(18,Math.ceil((r.top+edge-y)/3));
+    else if(y>r.bottom-edge)main.scrollTop+=Math.min(18,Math.ceil((y-r.bottom+edge)/3));
+  }
+  ghost.style.transform='translate3d('+(x-dx)+'px,'+(y-dy)+'px,0)';
+  const next=targetAt(x,y);
+  if(drag.target?.zone!==next?.zone||drag.target?.before!==next?.before){
+    clearTarget();
+    if(next){
+      next.zone.classList.add('over');
+      if(next.item)next.item.classList.add('before');
+      else next.list.classList.add('end');
+    }
+    drag.target=next;
+  }
+  drag.raf=requestAnimationFrame(frame);
+}
+function finish(event,cancel=false){
+  if(!drag||event.pointerId!==drag.pointer)return;
+  const current=drag;
+  const target=current.ghost&&!cancel?targetAt(event.clientX,event.clientY):null;
+  drag=null;
+  cancelAnimationFrame(current.raf);
+  current.ghost?.remove();
+  current.card.classList.remove('origin');
+  clearTarget();
+  if(current.handle.hasPointerCapture(event.pointerId))current.handle.releasePointerCapture(event.pointerId);
+  if(current.ghost){
+    ignoreClickUntil=performance.now()+250;
+    if(target&&move(current.id,target.lane,target.before))toast('↕️ 已移动到 '+LANES[target.lane]);
+  }
+}
+main.addEventListener('pointerdown',event=>{
+  const handle=event.target.closest('.grip');
+  if(!handle||drag||!event.isPrimary||event.button!==0)return;
+  const cardEl=handle.closest('.task'), found=locate(cardEl.dataset.id);
+  if(!found)return;
+  if(found.t.locked){lockedFeedback(cardEl);return;}
+  const r=cardEl.getBoundingClientRect();
+  drag={pointer:event.pointerId,id:found.t.id,card:cardEl,handle,ox:event.clientX,oy:event.clientY,
+    dx:event.clientX-r.left,dy:event.clientY-r.top,raf:0};
+  handle.setPointerCapture(event.pointerId);
+});
+main.addEventListener('pointermove',event=>{
+  if(!drag||event.pointerId!==drag.pointer)return;
+  drag.x=event.clientX;
+  drag.y=event.clientY;
+  if(drag.ghost||Math.hypot(drag.x-drag.ox,drag.y-drag.oy)<6)return;
+  const ghost=drag.card.cloneNode(true);
+  ghost.classList.add('ghost');
+  ghost.style.width=drag.card.getBoundingClientRect().width+'px';
+  ghost.inert=true;
+  ghost.setAttribute('aria-hidden','true');
+  document.body.append(ghost);
+  drag.card.classList.add('origin');
+  drag.ghost=ghost;
+  frame();
+});
+main.addEventListener('pointerup',event=>finish(event));
+main.addEventListener('pointercancel',event=>finish(event,true));
+main.addEventListener('lostpointercapture',event=>finish(event,true));
+main.addEventListener('contextmenu',event=>{if(event.target.closest('.grip'))event.preventDefault();});
+
+main.addEventListener('click',async event=>{
+  const button=event.target.closest('button');
+  if(!button||drag)return;
+  if(button.classList.contains('grip')&&performance.now()<ignoreClickUntil){event.preventDefault();return;}
+  if(Object.hasOwn(button.dataset,'entry'))return editEntry(button.dataset.entry);
+  if(Object.hasOwn(button.dataset,'now')){focusDay=stamp();followToday=true;render();return;}
+  const {op,subject,delta,copy}=button.dataset;
+  if(op){
+    const el=button.closest('.task'), found=locate(el.dataset.id);
+    if(!found)return;
+    const t=found.t;
+    if(op==='edit')edit(t.id);
+    else if(op==='position'){
+      if(!t.locked)edit(t.id,true);
+      else if(event.detail===0)lockedFeedback(el);
+    } else if(op==='lock'){
+      t.locked=!t.locked;changed();
+      toast(t.locked?'🔒 任务已锁定':'🔓 任务可拖动');
+    } else if(op==='done'){
+      t.doneOn=t.doneOn?'':stamp();changed();
+      toast(t.doneOn?'⚡ 行动完成！':'↩️ 已恢复待办');
+    }
+  } else if(subject){
+    state.mastery[subject]=clamp(state.mastery[subject]+Number(delta));
+    changed();
+    $([ 'button[data-subject="',subject,'"][data-delta="',delta,'"]' ].join(''),main)?.focus({preventScroll:true});
+  } else if(copy!==undefined){
+    const text=PROMPTS[Number(copy)][1];
+    if(await copyText(text))toast('📋 提示词已复制');
+    else{
+      openModal('📋 长按文本复制','<textarea rows="9" readonly aria-label="提示词"></textarea>');
+      const area=$('textarea',modal);
+      area.value=text;area.focus();area.select();
+    }
+  }
+});
+main.addEventListener('change',event=>{
+  if(event.target.id==='battle-date'&&validDate(event.target.value)){
+    focusDay=event.target.value;followToday=focusDay===stamp();render();return;
+  }
+  if(event.target.id==='wallet-month'&&/^\d{4}-\d{2}$/.test(event.target.value)){
+    walletMonth=event.target.value;render();return;
+  }
+  const s=state.skills.find(item=>item.id===event.target.dataset.skill);
+  if(s){s.done=event.target.checked;changed(false);}
+});
+main.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target, data=new FormData(form), title=String(data.get('title')||'').trim();
+  if(!title){toast('请填写名称');return;}
+  if(form.id==='quick'){
+    try{
+      const time=parseTime(String(data.get('time')));
+      state.lanes[data.get('lane')||autoLane(time)].push(task(uid(),title,time,data.has('locked')));
+      changed();toast('⚔️ 任务已添加');
+    }catch(e){showError(form,e.message);}
+  } else if(form.id==='add-skill'){
+    state.skills.push({id:uid(),title,done:false});changed();toast('🌳 技能已添加');
+  }
+});
+modal.addEventListener('submit',event=>{
+  event.preventDefault();
+  const form=event.target;
+  if(form.id==='account-entry')return saveEntry(form);
+  const found=locate(form.dataset.id);
+  if(!found)return;
+  const data=new FormData(form), title=String(data.get('title')||'').trim();
+  if(!title){showError(form,'请填写名称。');return;}
+  try{
+    found.t.time=parseTime(String(data.get('time')));
+    found.t.title=title;
+    const lane=data.get('lane')||found.lane, order=data.get('order');
+    if(!found.t.locked&&(lane!==found.lane||order)){
+      const first=state.lanes[lane].find(t=>t.id!==found.t.id);
+      move(found.t.id,lane,order==='first'?first?.id:null);
+    }else changed();
+    modal.close();toast('💾 已保存');
+  }catch(e){showError(form,e.message);}
+});
+modal.addEventListener('click',async event=>{
+  const btn=event.target.closest('button');
+  if(!btn)return;
+  if(btn.id==='close'){modal.close();return;}
+  if(btn.dataset.delete){
+    const found=locate(btn.dataset.delete);
+    if(found&&confirm('确定删除这项任务？')){
+      found.list.splice(found.index,1);changed();modal.close();toast('任务已删除');
+    }
+    return;
+  }
+  if(btn.dataset.entryDelete){
+    if(confirm('删除这笔收支？')){
+      state.entries=state.entries.filter(e=>e.id!==btn.dataset.entryDelete);changed();modal.close();toast('记录已删除');
+    }
+    return;
+  }
+  const op=btn.dataset.data;
+  if(!op)return;
+  const area=$('#backup',modal), message=$('#data-msg',modal);
+  try{
+    if(op==='file'){
+      $('#backup-file',modal).click();
+    }else if(op==='desktop'){
+      const imported=readDesktop(area.value.trim());
+      if(imported.tasks||imported.entries){
+        state=imported.next;changed();message.textContent='已加入 '+imported.tasks+' 条日程和 '+imported.entries+' 笔收支。';
+      }else message.textContent='这份存档中的日程与收支已导入。';
+    }else if(op==='export'||op==='copy'){
+      area.value=backupText();
+      if(op==='copy'){
+        const ok=await copyText(area.value);
+        message.textContent=ok?'📋 JSON 已复制。':'长按文本即可复制。';
+        if(!ok){area.focus();area.select();}
+      }else{
+        const url=URL.createObjectURL(new Blob([area.value],{type:'application/json'}));
+        const link=document.createElement('a');
+        link.href=url;link.download='navis-'+stamp()+'.json';
+        modal.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+        message.textContent='💾 已生成 JSON，也可从上方复制。';
+      }
+    }else if(op==='import'){
+      const imported=decode(area.value.trim());
+      if(confirm('用这份备份替换当前工作台？')){
+        state=imported;changed();modal.close();toast('💾 备份已导入');
+      }
+    }else if(op==='reset'&&confirm('清除当前记录并恢复默认示例？')){
+      focusDay=stamp();followToday=true;state=defaults();changed();modal.close();toast('💾 默认模板已恢复');
+    }
+  }catch(e){message.textContent=e instanceof SyntaxError?'JSON 格式有误，请检查粘贴内容。':e.message;}
+});
+modal.addEventListener('change',async event=>{
+  if(event.target.id!=='backup-file')return;
+  const file=event.target.files[0], area=$('#backup',modal), message=$('#data-msg',modal);
+  if(!file)return;
+  if(file.size>1024*1024){message.textContent='请选择 1 MB 以内的 JSON。';return;}
+  try{area.value=await file.text();message.textContent='文件已读入。请选择导入掌上版或电脑版。';}
+  catch{message.textContent='无法读取这份文件。';}
+});
+$('.tabs').addEventListener('click',event=>{
+  const button=event.target.closest('[data-tab]');
+  if(!button||drag||button.dataset.tab===view)return;
+  view=button.dataset.tab;
+  for(const tab of $$('[data-tab]'))tab.setAttribute('aria-pressed',String(tab===button));
+  render();main.scrollTop=0;
+});
+$('#hp').addEventListener('input',event=>{state.hp=Number(event.target.value);changed(false);});
+for(const button of $$('[data-hp]'))button.onclick=()=>{
+  state.hp=clamp(state.hp+Number(button.dataset.hp));changed(false);
+};
+$('#data').onclick=openData;
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+$('#storage-note').textContent=storageError;
+$('#storage-note').hidden=!storageError;
+render();hud();
+setInterval(()=>{
+  if(stamp()===dayOnHud)return;
+  if(followToday){focusDay=stamp();if(view==='battle'&&!drag&&!modal.open)render();}
+  hud();
+},30000);
+</script>
+</body>
+</html>
