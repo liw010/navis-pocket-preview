@@ -131,12 +131,17 @@ textarea {resize:vertical}
 .wallet-expense,.wallet-income {white-space:nowrap;font-family:var(--mono)}
 .wallet-expense {color:var(--gold)}
 .wallet-income {color:var(--mint)}
+#review {padding:0 7px;font-size:.8rem;color:var(--cyan)}
+#review[data-mode="ok"],#review-status {color:var(--mint)}
+#review[data-mode="alert"] {color:var(--gold)}
+.hud-line .line {gap:4px;flex-shrink:0}
+@media(max-width:365px){.hud-line h1{font-size:.85rem}.hud-line button{padding:0 6px}}
 </style>
 </head>
 <body>
 <div class="app">
   <header class="hud">
-    <div class="hud-line"><h1 id="rank"></h1><span class="line"><button type="button" class="quiet" id="data">⚙️ 数据</button></span></div>
+    <div class="hud-line"><h1 id="rank"></h1><span class="line"><button class="quiet" type="button" id="review">复习同步</button><button type="button" class="quiet" id="data">⚙️ 数据</button></span></div>
     <div class="hp-row">
       <span>HP</span><button type="button" class="step" data-hp="-5" aria-label="精力减少 5">−</button>
       <input type="range" id="hp" min="0" max="100" step="1" aria-label="当前精力 HP">
@@ -293,6 +298,7 @@ function changed(redraw=true){
   store();
   hud();
   if(redraw)render();
+  window.dispatchEvent(new Event('navis:changed'));
 }
 function laneOptions(active,automatic=false){
   const auto=automatic?'<option value="">自动分槽</option>':'';
@@ -397,7 +403,7 @@ function openData(){
     <div class="actions">
       <button type="button" data-data="file">选 JSON 文件</button><button type="button" data-data="desktop">导入电脑版</button><button type="button" data-data="export">导出 JSON</button><button type="button" data-data="copy">复制 JSON</button>
       <button type="button" class="primary" data-data="import">导入 JSON</button><button type="button" class="danger" data-data="reset">重置模板</button>
-    </div><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="hint">数据保存在当前设备。换设备时，用 JSON 导出并导入。</p><p id="data-msg" class="hint" role="status"></p>
+    </div><input id="backup-file" type="file" accept=".json,application/json" hidden><p class="hint">配对后复习进度可同步。其他数据保存在当前设备，换设备前请导出备份。</p><p id="data-msg" class="hint" role="status"></p>
   </div>`);
 }
 async function copyText(text){
@@ -668,5 +674,9 @@ setInterval(()=>{
   hud();
 },30000);
 </script>
+<script src="./review-engine.js"></script>
+<script src="./qr-reader.js"></script>
+<script src="./supabase.js"></script>
+<script src="./review-pocket.js"></script>
 </body>
 </html>

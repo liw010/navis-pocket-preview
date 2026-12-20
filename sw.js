@@ -1,8 +1,8 @@
 'use strict';
 
 const PREFIX = 'navis-pocket-pages:'+new URL(self.registration.scope).pathname+':';
-const CACHE = PREFIX+'1';
-const FILES = ['./','./manifest.webmanifest','./pocket-extras.js','./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE = PREFIX+'review-1';
+const FILES = ['./','./manifest.webmanifest','./pocket-extras.js','./review-engine.js','./qr-reader.js','./supabase.js','./review-pocket.js','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install',event=>{
   event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES)).then(()=>self.skipWaiting()));
 });
