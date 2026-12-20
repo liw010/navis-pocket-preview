@@ -132,6 +132,15 @@ textarea {resize:vertical}
 .wallet-expense {color:var(--gold)}
 .wallet-income {color:var(--mint)}
 #review {padding:0 7px;font-size:.8rem;color:var(--cyan)}
+.pair-files {display:grid;grid-template-columns:1fr 1fr;gap:8px;min-width:0}
+.pair-file {position:relative;display:grid;place-items:center;min-height:48px;overflow:hidden;min-width:0;border:1px solid var(--line);background:#1a2940;border-radius:8px;font-size:.9rem;font-weight:650}
+.pair-file input[type=file] {display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0.01;cursor:pointer}
+.pair-file:focus-within {outline:2px solid var(--cyan)}
+#pair-manual {min-width:0;border-block:1px solid var(--line);padding:4px 0}
+#pair-manual summary {cursor:pointer;padding:12px 3px;font-weight:650;color:var(--cyan)}
+#pair-manual .stack {margin:0 0 10px;min-width:0;grid-template-columns:minmax(0,1fr)}
+#pair-pin {text-transform:uppercase}
+#pair-hint {color:var(--mint);overflow-wrap:anywhere}
 #review[data-mode="ok"],#review-status {color:var(--mint)}
 #review[data-mode="alert"] {color:var(--gold)}
 .hud-line .line {gap:4px;flex-shrink:0}
@@ -677,6 +686,6 @@ setInterval(()=>{
 <script src="./review-engine.js"></script>
 <script src="./qr-reader.js"></script>
 <script src="./supabase.js"></script>
-<script src="./review-pocket.js"></script>
+<script src="./review-pocket.js?v=2"></script>
 </body>
 </html>
